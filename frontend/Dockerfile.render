@@ -12,7 +12,7 @@ COPY frontend/package*.json ./
 RUN npm install
 COPY frontend/ ./
 COPY backend/app/modules /module_layers
-RUN node -e "const fs=require('fs');const base='/module_layers';const names=fs.readdirSync(base).filter(n=>fs.existsSync(`${base}/${n}/frontend`)).sort();const payload={layers:names.map(n=>`${base}/${n}/frontend`),modules:names.map(n=>({name:n,path:`${base}/${n}/frontend`})),version:1};fs.writeFileSync('modules.json', JSON.stringify(payload,null,2));"
+RUN node -e "const fs=require('fs');const base='/module_layers';const layer=n=>base+'/'+n+'/frontend';const names=fs.readdirSync(base).filter(n=>fs.existsSync(layer(n))).sort();const payload={layers:names.map(layer),modules:names.map(n=>({name:n,path:layer(n)})),version:1};fs.writeFileSync('modules.json', JSON.stringify(payload,null,2));"
 RUN npm run build
 FROM node:20-alpine
 WORKDIR /app
