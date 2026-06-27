@@ -1,35 +1,26 @@
 FROM node:20-alpine AS builder
-
 WORKDIR /app
-
 ARG API_BASE_URL
 ARG API_BASE_URL_SERVER
 ARG NUXT_PUBLIC_API_BASE_URL
-
+ARG NUXT_PUBLIC_DEMO_MODE=true
 ENV API_BASE_URL=$API_BASE_URL
 ENV API_BASE_URL_SERVER=$API_BASE_URL_SERVER
 ENV NUXT_PUBLIC_API_BASE_URL=$NUXT_PUBLIC_API_BASE_URL
-
+ENV NUXT_PUBLIC_DEMO_MODE=$NUXT_PUBLIC_DEMO_MODE
 COPY frontend/package*.json ./
 RUN npm install
-
 COPY frontend/ ./
 COPY backend/app/modules /module_layers
-
+RUN node -e "const fs=require('fs');const base='/module_layers';const names=fs.readdirSync(base).filter(n=>fs.existsSync(`${base}/${n}/frontend`)).sort();const payload={layers:names.map(n=>`${base}/${n}/frontend`),modules:names.map(n=>({name:n,path:`${base}/${n}/frontend`})),version:1};fs.writeFileSync('modules.json', JSON.stringify(payload,null,2));"
 RUN npm run build
-
 FROM node:20-alpine
-
 WORKDIR /app
-
 COPY --from=builder /app/.output /app/.output
-
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV NITRO_HOST=0.0.0.0
 ENV NITRO_PORT=3000
-
 EXPOSE 3000
-
 CMD ["node", ".output/server/index.mjs"]
